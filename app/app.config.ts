@@ -532,12 +532,28 @@ export default config({
       maxPoolSize: MAX_POOL_CONNECTIONS_SIZE,
       socketTimeoutMS: 45000
     })
-    admin.initializeApp({
-      credential: admin.credential.cert({
-        projectId: process.env.FIREBASE_PROJECT_ID!,
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, "\n")
-      })
-    })
+    // Initialize Firebase only if credentials are provided
+    if (
+      process.env.FIREBASE_PROJECT_ID &&
+      process.env.FIREBASE_CLIENT_EMAIL &&
+      process.env.FIREBASE_PRIVATE_KEY
+    ) {
+      try {
+        admin.initializeApp({
+          credential: admin.credential.cert({
+            projectId: process.env.FIREBASE_PROJECT_ID!,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
+            privateKey: process.env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, "\n")
+          })
+        })
+        logger.info("Firebase Admin initialized successfully")
+      } catch (error) {
+        logger.warn("Failed to initialize Firebase Admin:", error)
+      }
+    } else {
+      logger.warn(
+        "Firebase credentials not provided. Some features requiring authentication may not work."
+      )
+    }
   }
 })

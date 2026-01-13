@@ -52,18 +52,51 @@ export default function Login() {
 
   // Initialize Firebase
   if (!firebase.apps.length) {
-    firebase.initializeApp(FIREBASE_CONFIG)
+    try {
+      // Only initialize if we have valid Firebase config
+      if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+        firebase.initializeApp(FIREBASE_CONFIG)
+      } else {
+        console.warn("Firebase configuration is missing. Some features may not work.")
+      }
+    } catch (error) {
+      console.error("Failed to initialize Firebase:", error)
+    }
   }
 
   useEffect(() => {
-    firebase.auth().onAuthStateChanged((u) => {
-      if (u) {
-        dispatch(logIn(u))
+    try {
+      if (firebase.apps.length > 0) {
+        firebase.auth().onAuthStateChanged((u) => {
+          if (u) {
+            dispatch(logIn(u))
+          }
+        })
       }
-    })
+    } catch (error) {
+      console.error("Firebase auth error:", error)
+    }
   })
 
   if (!uid) {
+    // Check if Firebase is properly initialized
+    if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId || firebase.apps.length === 0) {
+      return (
+        <div id="play-panel">
+          <div style={{ padding: "20px", textAlign: "center" }}>
+            <p style={{ color: "#ff6b6b", marginBottom: "10px" }}>
+              {t("firebase_not_configured") || "Firebase authentication is not configured."}
+            </p>
+            <p style={{ color: "#666", fontSize: "14px" }}>
+              {t("firebase_config_required") || "Please configure Firebase in .env file to enable login."}
+            </p>
+            <p style={{ color: "#999", fontSize: "12px", marginTop: "10px" }}>
+              {t("firebase_config_help") || "See README.md for setup instructions."}
+            </p>
+          </div>
+        </div>
+      )
+    }
     return (
       <div id="play-panel">
         <StyledFirebaseAuth
